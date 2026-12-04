@@ -45,16 +45,16 @@ const ToggleDarkMode = () => {
   const label = copy.navbar.theme[nextTheme];
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-  const handleToggle = () => {
+  const handleToggle = (origin: Element | null) => {
     void playThemeSwitch();
-    toggle(buttonRef.current);
+    toggle(origin);
   };
 
-  useKeyPress("m", handleToggle);
+  useKeyPress("m", () => handleToggle(null));
 
   return (
     <TooltipHost>
-      <ThemeBtn ref={buttonRef} aria-label={label} onClick={handleToggle}>
+      <ThemeBtn ref={buttonRef} aria-label={label} onClick={() => handleToggle(buttonRef.current)}>
         <MoonIcon data-icon="moon" size={18} aria-hidden />
         <SunIcon data-icon="sun" size={18} aria-hidden />
         <MonitorIcon data-icon="system" size={18} aria-hidden />
