@@ -11,7 +11,7 @@ import { CRITICAL_THEME_CSS, THEME_INIT_SCRIPT, getThemeColor } from "../theme/d
 
 const SITE_URL = "https://axeelz.com/";
 const DESCRIPTION =
-  "Axel Zareb, software engineer based in the Paris area. I build websites, apps and tools for small teams.";
+  "Axel Zareb, software engineer based in the Paris area. I build websites, apps and tools for teams of any size.";
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: () => ({

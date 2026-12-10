@@ -8,10 +8,10 @@ export const copy = {
   freelance: {
     title: "Freelance",
     pitch:
-      "I build websites, apps and tools for small teams. You talk directly to the person writing the code.",
+      "I build websites, apps and tools for teams of any size. You talk directly to the person writing the code.",
     yourProject: "Your project?",
     yourProjectDescription:
-      "A small website, an app, a tool. I take on a few projects on evenings and weekends.",
+      "A website, an app, a tool. I take on a few projects on evenings and weekends.",
   },
   projects: {
     title: "Projects",
@@ -36,7 +36,7 @@ export const copy = {
   contact: {
     navLabel: "Contact",
     title: "Got a project?",
-    pitch: "A small website, an app, a tool. Tell me what you need.",
+    pitch: "A website, an app, a tool. Tell me what you need.",
     copyEmail: "Copy email address",
     copied: "Copied",
     elsewhere: "Elsewhere",
@@ -62,7 +62,7 @@ export const bioParagraph: Segment[] = [
   { label: "SNCF Connect & Tech", href: "https://www.sncf-connect-tech.fr/en/" },
   { text: " and on the side I " },
   { label: "freelance", section: "freelance" },
-  { text: " for small teams and build " },
+  { text: " and build " },
   { label: "my own apps", section: "projects" },
   { text: "." },
 ];
