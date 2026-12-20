@@ -21,6 +21,9 @@ dist-ssr
 __unconfig*
 todos.json
 
+# Tests
+.vitest/
+
 # Editor directories and files
 .vscode/*
 !.vscode/settings.json
