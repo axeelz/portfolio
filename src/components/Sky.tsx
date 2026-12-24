@@ -8,7 +8,6 @@ const TWINKLE_MS = 340;
 const MINUTE_MS = 60_000;
 const DENSITY = 0.03;
 const TOP_ROW = 13;
-const CLOUD_TICKS_PER_PIXEL = 8;
 const COLUMNS_PER_CLOUD = 45;
 
 const CLOUD_SPRITES = [
@@ -149,12 +148,11 @@ const Sky = ({ until }: { until: RefObject<HTMLElement | null> }) => {
     };
 
     const paintClouds = (color: string) => {
-      const drift = Math.floor(tick / CLOUD_TICKS_PER_PIXEL);
       const span = canvas.width + CLOUD_MARGIN;
       context.fillStyle = color;
 
       for (const { x, y, sprite } of clouds) {
-        const left = ((x + drift) % span) - CLOUD_MARGIN;
+        const left = ((x + tick) % span) - CLOUD_MARGIN;
         sprite.forEach((row, rowIndex) => {
           Array.from(row).forEach((pixel, column) => {
             if (pixel !== "#") return;
