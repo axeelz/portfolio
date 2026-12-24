@@ -36,7 +36,7 @@ export const copy = {
   contact: {
     navLabel: "Contact",
     title: "Got a project?",
-    pitch: "A website, an app, a tool. Tell me what you need.",
+    pitch: "Tell me what you need.",
     copyEmail: "Copy email address",
     copied: "Copied",
     elsewhere: "Elsewhere",
