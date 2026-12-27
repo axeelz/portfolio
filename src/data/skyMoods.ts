@@ -11,6 +11,45 @@ export interface Sky {
 
 export const SKY_EXAMPLES: Sky[] = [
   {
+    phrase: "cherry blossoms in Kyoto",
+    mood: {
+      moment: "dusk",
+      weather: "snow",
+      top: "#4b2c5e",
+      base: "#ffb7c5",
+      accent: "#ffefff",
+      wind: "calm",
+      clouds: "few",
+      intensity: "light",
+    },
+  },
+  {
+    phrase: "a disco in the jungle",
+    mood: {
+      moment: "night",
+      weather: "clear",
+      top: "#1a0033",
+      base: "#4b0082",
+      accent: "#ff00ff",
+      wind: "calm",
+      clouds: "few",
+      intensity: "none",
+    },
+  },
+  {
+    phrase: "Monday, no umbrella",
+    mood: {
+      moment: "day",
+      weather: "rain",
+      top: "#2c3e50",
+      base: "#4b6584",
+      accent: "#bdc3c7",
+      wind: "gale",
+      clouds: "many",
+      intensity: "heavy",
+    },
+  },
+  {
     phrase: "matcha latte",
     mood: {
       moment: "day",
@@ -89,19 +128,6 @@ export const SKY_EXAMPLES: Sky[] = [
     },
   },
   {
-    phrase: "cherry blossoms in Kyoto",
-    mood: {
-      moment: "dusk",
-      weather: "snow",
-      top: "#4b2c5e",
-      base: "#ffb7c5",
-      accent: "#ffefff",
-      wind: "calm",
-      clouds: "few",
-      intensity: "light",
-    },
-  },
-  {
     phrase: "Dune",
     mood: {
       moment: "dusk",
@@ -115,19 +141,6 @@ export const SKY_EXAMPLES: Sky[] = [
     },
   },
   {
-    phrase: "Monday, no umbrella",
-    mood: {
-      moment: "day",
-      weather: "rain",
-      top: "#2c3e50",
-      base: "#4b6584",
-      accent: "#bdc3c7",
-      wind: "gale",
-      clouds: "many",
-      intensity: "heavy",
-    },
-  },
-  {
     phrase: "last day of summer",
     mood: {
       moment: "dusk",
@@ -135,19 +148,6 @@ export const SKY_EXAMPLES: Sky[] = [
       top: "#4a2c5a",
       base: "#ff9a8b",
       accent: "#ffdb58",
-      wind: "calm",
-      clouds: "few",
-      intensity: "none",
-    },
-  },
-  {
-    phrase: "a disco in the jungle",
-    mood: {
-      moment: "night",
-      weather: "clear",
-      top: "#1a0033",
-      base: "#4b0082",
-      accent: "#ff00ff",
       wind: "calm",
       clouds: "few",
       intensity: "none",
