@@ -61,6 +61,7 @@ const Capsule = styled("div", {
     _active: { scale: 0.97 },
     _canHover: { _hover: { scale: 1.03 } },
     mdDown: { top: "2.25rem", maxWidth: "100%" },
+    "@supports not selector(:popover-open)": { display: "none" },
     "&:has(+ :popover-open)": { visibility: "hidden" },
   },
 });

@@ -9,6 +9,7 @@ import type { Sky, SkyMood } from "../data/skyMoods";
 import { MAX_PHRASE_LENGTH } from "../../worker/sky";
 import { copy } from "../data/copy";
 import { SKY_EXAMPLES } from "../data/skyMoods";
+import useMediaQuery from "../hooks/useMediaQuery";
 import { fetchSky, SkyQuotaError } from "../utils/fetch";
 import SkyCapsule, { SkyCoin } from "./SkyCapsule";
 
@@ -42,6 +43,7 @@ const Panel = styled("div", {
       "& > *": { opacity: 1, transitionDelay: "80ms" },
       "@starting-style": { ...folded, "& > *": { opacity: 0 } },
     },
+    "@supports not selector(:popover-open)": { display: "none" },
     "& :focus-visible": { outlineColor: "currentColor" },
     "@media (prefers-reduced-motion: reduce)": {
       transition: "none",
@@ -85,7 +87,7 @@ const Input = styled("input", {
     font: "inherit",
     fontWeight: 600,
     textOverflow: "ellipsis",
-    _placeholder: { color: "currentColor", opacity: 0.5, fontWeight: 500 },
+    _placeholder: { color: "currentColor", opacity: 0.6, fontWeight: 500 },
     _selection: { backgroundColor: "var(--sheet-color)", color: "var(--text-color)" },
   },
 });
@@ -203,6 +205,8 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const supportsHover = useMediaQuery("(hover: hover)");
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [phrase, setPhrase] = useState("");
   const [draft, setDraft] = useState<Partial<SkyMood>>({});
   const [teaserIndex, setTeaserIndex] = useState(0);
@@ -210,10 +214,10 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
   const teaser = SKY_EXAMPLES[SKY_EXAMPLES.length - 1 - (teaserIndex % SKY_EXAMPLES.length)];
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (reducedMotion) return;
     const interval = window.setInterval(() => setTeaserIndex((index) => index + 1), ROTATE_MS);
     return () => window.clearInterval(interval);
-  }, []);
+  }, [reducedMotion]);
 
   const show = (next: Sky) => {
     onChange(next);
@@ -263,8 +267,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
         }
         onToggle={(event) => {
           // A phone would cover the examples with its keyboard
-          const hasKeyboard = window.matchMedia("(hover: hover)").matches;
-          if (event.newState === "open" && hasKeyboard) inputRef.current?.focus();
+          if (event.newState === "open" && supportsHover) inputRef.current?.focus();
         }}
       >
         <Form
@@ -272,7 +275,8 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
           onSubmit={(event) => {
             event.preventDefault();
             mutate(phrase.trim());
-            inputRef.current?.blur();
+            // Folds the keyboard of a phone
+            if (!supportsHover) inputRef.current?.blur();
           }}
         >
           <SkyCoin sky={sky ?? teaser} />

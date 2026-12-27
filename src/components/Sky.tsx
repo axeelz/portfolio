@@ -4,6 +4,7 @@ import { styled } from "styled-system/jsx";
 import type { SkyMood } from "../data/skyMoods";
 
 import { skyPalette } from "../data/skyMoods";
+import useMediaQuery from "../hooks/useMediaQuery";
 import { skyMoment } from "../utils/sun";
 
 const PIXEL_SIZE = 4;
@@ -233,6 +234,7 @@ interface SkyProps {
 // Clouds in light mode, stars in dark mode, or a full scene when there is a mood
 const Sky = ({ until, mood }: SkyProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -240,7 +242,6 @@ const Sky = ({ until, mood }: SkyProps) => {
     const hero = canvas?.parentElement;
     if (!canvas || !context || !hero) return;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let stars: ReturnType<typeof placeStars> = [];
     let clouds: ReturnType<typeof placeClouds> = [];
     let tick = 0;
@@ -380,7 +381,7 @@ const Sky = ({ until, mood }: SkyProps) => {
       window.clearInterval(interval);
       window.clearInterval(dissolveInterval);
     };
-  }, [until, mood]);
+  }, [until, mood, reducedMotion]);
 
   return <Canvas ref={canvasRef} aria-hidden />;
 };

@@ -77,19 +77,6 @@ export const SKY_EXAMPLES: Sky[] = [
     },
   },
   {
-    phrase: "strawberry milkshake",
-    mood: {
-      moment: "day",
-      weather: "clear",
-      top: "#ffb7c5",
-      base: "#fff0f5",
-      accent: "#ffffff",
-      wind: "calm",
-      clouds: "few",
-      intensity: "none",
-    },
-  },
-  {
     phrase: "production is on fire",
     mood: {
       moment: "dusk",
@@ -113,19 +100,6 @@ export const SKY_EXAMPLES: Sky[] = [
       wind: "calm",
       clouds: "few",
       intensity: "light",
-    },
-  },
-  {
-    phrase: "storm at midnight",
-    mood: {
-      moment: "night",
-      weather: "storm",
-      top: "#0a0a1a",
-      base: "#1a1a2e",
-      accent: "#7df9ff",
-      wind: "gale",
-      clouds: "many",
-      intensity: "heavy",
     },
   },
   {
@@ -165,19 +139,6 @@ export const SKY_EXAMPLES: Sky[] = [
       wind: "calm",
       clouds: "few",
       intensity: "none",
-    },
-  },
-  {
-    phrase: "first snow",
-    mood: {
-      moment: "dawn",
-      weather: "snow",
-      top: "#4a5d7e",
-      base: "#e2d1c3",
-      accent: "#ffffff",
-      wind: "calm",
-      clouds: "many",
-      intensity: "light",
     },
   },
   {

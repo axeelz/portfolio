@@ -73,6 +73,8 @@ export const Top = styled("div", {
     fontSize: "0.875rem",
     fontWeight: 500,
     "& > :last-child": { color: "var(--text-secondary)" },
+    // Room for the capsule, which sits under the row on a phone
+    mdDown: { "&:has([popovertarget])": { paddingBottom: "3.625rem" } },
   },
 });
 
