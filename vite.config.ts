@@ -37,7 +37,14 @@ const config = defineConfig(({ mode }) => {
     resolve: { tsconfigPaths: true },
     plugins: [
       devtools(),
-      ...(!isTest ? [nitro({ rollupConfig: { external: [/^@sentry\//] } })] : []),
+      ...(!isTest
+        ? [
+            nitro({
+              rollupConfig: { external: [/^@sentry\//] },
+              devProxy: { "/api/sky": "http://localhost:8787" },
+            }),
+          ]
+        : []),
       tanstackStart({ prerender: { enabled: true, crawlLinks: true } }),
       viteReact(),
       babel({

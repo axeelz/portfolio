@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "portfolio-sky",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "axeelz.com/api/sky", "zone_name": "axeelz.com" }],
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  "ai": { "binding": "AI", "remote": true },
+  "ratelimits": [
+    { "name": "LIMITER", "namespace_id": "1001", "simple": { "limit": 8, "period": 60 } },
+  ],
+}

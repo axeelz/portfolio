@@ -1,11 +1,15 @@
 import { ArrowUpRightIcon } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { styled } from "styled-system/jsx";
 
+import type { Sky as SkyScene } from "../data/skyMoods";
+
 import { bioParagraph, copy } from "../data/copy";
+import { skyPalette } from "../data/skyMoods";
 import { scrollToSection } from "../utils/scroll";
 import ParisTime from "./ParisTime";
 import Sky from "./Sky";
+import SkyPrompt from "./SkyPrompt";
 import { FitBox, fitText } from "./ui/shared";
 
 export const Hero = styled("header", {
@@ -30,16 +34,47 @@ export const Hero = styled("header", {
       },
     },
   },
+  variants: {
+    ink: {
+      dark: {
+        "--text-color": "#1a1a1f",
+        "--text-secondary": "#1a1a1f",
+        "--sheet-color": "#ffffff",
+        "--border-color": "rgba(0, 0, 60, 0.3)",
+        color: "var(--text-color)",
+      },
+      light: {
+        "--text-color": "#f2f2f4",
+        "--text-secondary": "#f2f2f4",
+        "--sheet-color": "#1a1a1f",
+        "--border-color": "rgba(255, 255, 255, 0.35)",
+        color: "var(--text-color)",
+      },
+    },
+  },
+});
+
+// Not on the hero, which scales down on scroll
+const Backdrop = styled("div", {
+  base: {
+    position: "fixed",
+    inset: 0,
+    pointerEvents: "none",
+    transition: "background-color 640ms linear",
+  },
 });
 
 export const Top = styled("div", {
   base: {
+    position: "relative",
     display: "flex",
     justifyContent: "space-between",
     gap: "1rem",
     fontSize: "0.875rem",
     fontWeight: 500,
     "& > :last-child": { color: "var(--text-secondary)" },
+    // Room for the sky capsule
+    mdDown: { "&:has([popovertarget])": { paddingBottom: "3.625rem" } },
   },
 });
 
@@ -96,47 +131,53 @@ export const Name = styled("h1", {
 
 const Presentation = () => {
   const bioRef = useRef<HTMLParagraphElement>(null);
+  const [sky, setSky] = useState<SkyScene | null>(null);
+  const palette = sky && skyPalette(sky.mood);
 
   return (
-    <Hero>
-      <Sky until={bioRef} />
-      <Top>
-        <span>{copy.presentation.location}</span>
-        <ParisTime />
-      </Top>
-      <Bio ref={bioRef}>
-        {bioParagraph.map((segment) => {
-          if ("text" in segment) return <span key={segment.text}>{segment.text}</span>;
+    <>
+      <Backdrop style={{ backgroundColor: palette?.base ?? "transparent" }} />
+      <Hero ink={palette?.ink}>
+        <Sky until={bioRef} mood={sky?.mood} />
+        <Top>
+          <span>{copy.presentation.location}</span>
+          <SkyPrompt sky={sky} onChange={setSky} />
+          <ParisTime />
+        </Top>
+        <Bio ref={bioRef}>
+          {bioParagraph.map((segment) => {
+            if ("text" in segment) return <span key={segment.text}>{segment.text}</span>;
 
-          if ("section" in segment) {
+            if ("section" in segment) {
+              return (
+                <a
+                  key={segment.section}
+                  href={`#${segment.section}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    scrollToSection(segment.section);
+                  }}
+                >
+                  {segment.label}
+                </a>
+              );
+            }
+
             return (
-              <a
-                key={segment.section}
-                href={`#${segment.section}`}
-                onClick={(event) => {
-                  event.preventDefault();
-                  scrollToSection(segment.section);
-                }}
-              >
+              <a key={segment.href} href={segment.href} target="_blank" rel="noreferrer">
                 {segment.label}
+                <ArrowUpRightIcon size="0.7em" strokeWidth={2.5} aria-hidden />
               </a>
             );
-          }
-
-          return (
-            <a key={segment.href} href={segment.href} target="_blank" rel="noreferrer">
-              {segment.label}
-              <ArrowUpRightIcon size="0.7em" strokeWidth={2.5} aria-hidden />
-            </a>
-          );
-        })}
-      </Bio>
-      <NameBox>
-        <Name>
-          <span>Axel</span> <span>Zareb</span>
-        </Name>
-      </NameBox>
-    </Hero>
+          })}
+        </Bio>
+        <NameBox>
+          <Name>
+            <span>Axel</span> <span>Zareb</span>
+          </Name>
+        </NameBox>
+      </Hero>
+    </>
   );
 };
 

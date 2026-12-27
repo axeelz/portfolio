@@ -2,6 +2,15 @@ export const copy = {
   presentation: {
     location: "Paris, France",
   },
+  sky: {
+    open: "Paint the sky",
+    input: "Describe a sky",
+    painting: "AI is painting",
+    failed: "No answer, try again",
+    spent: "AI is off today, try an example",
+    submit: "Paint this sky",
+    clear: "Back to the normal sky",
+  },
   navbar: {
     theme: { dark: "Dark mode", light: "Light mode", system: "System theme" },
   },

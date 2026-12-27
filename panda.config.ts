@@ -35,7 +35,15 @@ export default defineConfig({
           from: { opacity: 0 },
         },
         recede: {
-          to: { opacity: 0.12, transform: "scale(0.9)" },
+          // Rounds early, before the scale lets the corners show
+          "12%": { borderRadius: "var(--sheet-radius)" },
+          // Hidden once covered, so that the keyboard skips it
+          to: {
+            borderRadius: "var(--sheet-radius)",
+            opacity: 0.12,
+            transform: "scale(0.9)",
+            visibility: "hidden",
+          },
         },
         breathe: {
           "50%": { opacity: 0.3 },

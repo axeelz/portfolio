@@ -5,7 +5,9 @@
   "scripts": {
     "build": "vp build",
     "check": "vp check",
+    "deploy:sky": "wrangler deploy -c worker/wrangler.jsonc",
     "dev": "vp dev --port 3000",
+    "dev:sky": "wrangler dev -c worker/wrangler.jsonc --port 8787",
     "prepare": "panda codegen --clean && vp config",
     "preview": "vp preview",
     "test": "vp test run"
@@ -23,6 +25,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@pandacss/dev": "^2.7.0",
     "@pandacss/preset-base": "^2.7.0",
     "@pandacss/preset-panda": "^2.7.0",
@@ -33,11 +36,15 @@
     "@types/react-dom": "19.3.0",
     "@types/umami": "^2.10.1",
     "@vitejs/plugin-react": "^6.3.1",
+    "ai": "^7.1.20",
     "babel-plugin-react-compiler": "^1.0.0",
     "postcss": "^8.5.35",
     "typescript": "^7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001",
-    "vite-plus": "1.11.1"
+    "vite-plus": "1.11.1",
+    "workers-ai-provider": "^4.0.1",
+    "wrangler": "^4.177.0",
+    "zod": "^4.6.7"
   },
   "overrides": {
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.4001"
