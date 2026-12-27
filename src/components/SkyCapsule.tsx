@@ -62,6 +62,10 @@ const Capsule = styled("div", {
     _canHover: { _hover: { scale: 1.03 } },
     mdDown: { top: "2.25rem", maxWidth: "100%" },
     "@supports not selector(:popover-open)": { display: "none" },
+    "&:has([popovertarget]:focus-visible)": {
+      outline: "2px solid var(--text-color)",
+      outlineOffset: "2px",
+    },
     "&:has(+ :popover-open)": { visibility: "hidden" },
   },
 });
@@ -80,6 +84,7 @@ const Open = styled("button", {
     color: "inherit",
     font: "inherit",
     textAlign: "left",
+    outline: "none",
     cursor: "pointer",
     "& svg": { flexShrink: 0, marginLeft: "0.2rem" },
   },
@@ -108,6 +113,7 @@ const Clear = styled("button", {
     backgroundColor: "color-mix(in srgb, currentColor 16%, transparent)",
     color: "inherit",
     cursor: "pointer",
+    _focusVisible: { outlineColor: "currentColor" },
   },
 });
 
