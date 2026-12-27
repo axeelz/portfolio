@@ -12,6 +12,8 @@ interface Env {
 
 const MAX_BODY_BYTES = 1_000;
 const TIMEOUT_MS = 12_000;
+const FIRST_CHUNK_MS = 4_000;
+const ATTEMPTS = 2;
 // Workers AI error once the daily free allocation is spent
 const QUOTA_ERROR = /3036|daily free allocation/;
 
@@ -31,34 +33,52 @@ export default {
     if (!phrase || phrase.length > MAX_PHRASE_LENGTH) return new Response(null, { status: 400 });
 
     const start = Date.now();
+    const deadline = AbortSignal.timeout(TIMEOUT_MS);
     let failure = "no output";
-    const { textStream } = streamText({
-      model: createWorkersAI({ binding: env.AI })("@cf/google/gemma-4-26b-a4b-it", {
-        chat_template_kwargs: { enable_thinking: false },
-      }),
-      instructions: SKY_INSTRUCTIONS,
-      prompt: phrase,
-      output: Output.object({ schema: skySchema }),
-      maxOutputTokens: 250,
-      maxRetries: 0,
-      abortSignal: request.signal,
-      timeout: TIMEOUT_MS,
-      onError: ({ error }) => {
-        failure = String(error);
-        console.error({ outcome: "failed", failure, ms: Date.now() - start });
-      },
-      onAbort: () => {
-        const outcome = request.signal.aborted ? "abandoned" : "timeout";
-        console.warn({ outcome, ms: Date.now() - start });
-      },
-      onEnd: () => console.log({ outcome: "painted", ms: Date.now() - start }),
-    });
+    const onError = ({ error }: { error: unknown }) => {
+      failure = String(error);
+      console.error({ outcome: "failed", failure, ms: Date.now() - start });
+    };
 
-    // An error ends the stream early, so the first chunk decides the status
-    const [probe, body] = textStream.tee();
-    const { done } = await probe.getReader().read();
-    if (done) return new Response(null, { status: QUOTA_ERROR.test(failure) ? 503 : 502 });
+    // Workers AI sometimes hangs, while a second call usually answers
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      const hang = new AbortController();
+      const timer = setTimeout(() => hang.abort(), FIRST_CHUNK_MS);
 
-    return createTextStreamResponse({ stream: body });
+      const { textStream } = streamText({
+        model: createWorkersAI({ binding: env.AI })("@cf/google/gemma-4-26b-a4b-it", {
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+        instructions: SKY_INSTRUCTIONS,
+        prompt: phrase,
+        output: Output.object({ schema: skySchema }),
+        maxOutputTokens: 250,
+        maxRetries: 0,
+        abortSignal: AbortSignal.any([request.signal, deadline, hang.signal]),
+        onError,
+        onAbort: () => {
+          const outcome = request.signal.aborted ? "abandoned" : "timeout";
+          console.warn({ outcome, ms: Date.now() - start });
+        },
+        onEnd: ({ output }) => {
+          console.log({ outcome: output ? "painted" : "invalid", ms: Date.now() - start });
+        },
+      });
+
+      // An error ends the stream early, so the first chunk decides the status
+      const [probe, body] = textStream.tee();
+      const { done } = await probe
+        .getReader()
+        .read()
+        .catch((error: unknown) => {
+          onError({ error });
+          return { done: true };
+        });
+      clearTimeout(timer);
+      if (!done) return createTextStreamResponse({ stream: body });
+      if (!hang.signal.aborted) break;
+    }
+
+    return new Response(null, { status: QUOTA_ERROR.test(failure) ? 503 : 502 });
   },
 };
