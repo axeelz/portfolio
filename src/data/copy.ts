@@ -5,6 +5,14 @@ export const copy = {
   sky: {
     open: "Paint the sky",
     input: "Describe a sky",
+    ideas: [
+      "ramen in the rain",
+      "last day of summer",
+      "Paris in the snow",
+      "lazy Sunday morning",
+      "Star Wars",
+      "a picnic in Provence",
+    ],
     painting: "AI is painting",
     failed: "No answer, try again",
     spent: "AI is off today, try an example",

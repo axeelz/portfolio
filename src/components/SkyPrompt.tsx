@@ -210,8 +210,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
   const [phrase, setPhrase] = useState("");
   const [draft, setDraft] = useState<Partial<SkyMood>>({});
   const [teaserIndex, setTeaserIndex] = useState(0);
-  // Starts with the examples scrolled out of sight
-  const teaser = SKY_EXAMPLES[SKY_EXAMPLES.length - 1 - (teaserIndex % SKY_EXAMPLES.length)];
+  const teaser = SKY_EXAMPLES[teaserIndex % SKY_EXAMPLES.length];
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -285,7 +284,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
               ref={inputRef}
               aria-label={copy.sky.input}
               value={phrase}
-              placeholder={teaser.phrase}
+              placeholder={copy.sky.ideas[teaserIndex % copy.sky.ideas.length]}
               maxLength={MAX_PHRASE_LENGTH}
               readOnly={isPending}
               enterKeyHint="go"
