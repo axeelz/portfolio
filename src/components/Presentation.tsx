@@ -2,7 +2,7 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { styled } from "styled-system/jsx";
 
-import type { SkyMood, Sky as SkyScene } from "../data/skyMoods";
+import type { Sky as SkyScene } from "../data/skyMoods";
 
 import { bioParagraph, copy } from "../data/copy";
 import { skyPalette } from "../data/skyMoods";
@@ -35,7 +35,6 @@ export const Hero = styled("header", {
     },
   },
   variants: {
-    /** Text that stays readable on a chosen sky, whatever the theme. */
     ink: {
       dark: {
         "--text-color": "#1a1a1f",
@@ -55,7 +54,7 @@ export const Hero = styled("header", {
   },
 });
 
-/** Behind the hero rather than on it, because the hero shrinks as the page scrolls. */
+// Behind the hero rather than on it, because the hero shrinks as the page scrolls
 const Backdrop = styled("div", {
   base: {
     position: "fixed",
@@ -131,17 +130,16 @@ export const Name = styled("h1", {
 const Presentation = () => {
   const bioRef = useRef<HTMLParagraphElement>(null);
   const [sky, setSky] = useState<SkyScene | null>(null);
-  const [draft, setDraft] = useState<Partial<SkyMood> | null>(null);
   const palette = sky && skyPalette(sky.mood);
 
   return (
     <>
       <Backdrop style={{ backgroundColor: palette?.base ?? "transparent" }} />
       <Hero ink={palette?.ink}>
-        <Sky until={bioRef} mood={sky?.mood} draft={draft} />
+        <Sky until={bioRef} mood={sky?.mood} />
         <Top>
           <span>{copy.presentation.location}</span>
-          <SkyPrompt sky={sky} draft={draft} onDraft={setDraft} onChange={setSky} />
+          <SkyPrompt sky={sky} onChange={setSky} />
           <ParisTime />
         </Top>
         <Bio ref={bioRef}>

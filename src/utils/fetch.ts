@@ -53,15 +53,14 @@ export class SkyQuotaError extends Error {}
 
 const partialSkySchema = z.partial(skySchema);
 
-/** The settings already complete in a JSON object that is still being written. */
+// Reads the settings already complete in a JSON object still being written
 const parseDraft = (json: string) =>
   partialSkySchema.safeParse(
     Object.fromEntries(
-      [...json.matchAll(/"(\w+)":\s*"([^"]+)"/g)].map(([, key, value]) => [key, value]),
+      [...json.matchAll(/"(\w+)"\s*:\s*"([^"]+)"/g)].map(([, key, value]) => [key, value]),
     ),
   ).data;
 
-/** Asks the model for a sky, and reports each setting as soon as it is chosen. */
 export async function fetchSky(
   phrase: string,
   onDraft: (draft: Partial<SkyMood>) => void,

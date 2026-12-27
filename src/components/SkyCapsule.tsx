@@ -6,14 +6,14 @@ import { styled } from "styled-system/jsx";
 import type { Sky } from "../data/skyMoods";
 
 import { copy } from "../data/copy";
-import { skyPalette } from "../data/skyMoods";
+import { SKY_EXAMPLES, skyPalette } from "../data/skyMoods";
 
 const Coin = styled("span", {
   base: {
     position: "relative",
     flexShrink: 0,
-    width: "2.25rem",
-    height: "2.25rem",
+    width: "var(--coin-size, 2.25rem)",
+    height: "var(--coin-size, 2.25rem)",
     overflow: "hidden",
     borderRadius: "50%",
   },
@@ -28,22 +28,20 @@ const Scene = styled("span", {
 });
 
 const Sun = styled("span", {
-  base: { position: "absolute", top: "26%", left: "48%", width: "9px", height: "9px" },
+  base: { position: "absolute", top: "26%", left: "48%", width: "25%", height: "25%" },
 });
 
-/** A sky the size of a coin: its gradient and its sun. */
 export const SkyCoin = ({ sky }: { sky: Sky }) => {
-  const { top, base, accent } = skyPalette(sky.mood);
+  const { bands, accent } = skyPalette(sky.mood);
   return (
     <Coin aria-hidden>
-      <Scene key={sky.phrase} style={{ backgroundImage: `linear-gradient(${top}, ${base})` }}>
+      <Scene key={sky.phrase} style={{ backgroundImage: `linear-gradient(${bands.join()})` }}>
         <Sun style={{ backgroundColor: accent }} />
       </Scene>
     </Coin>
   );
 };
 
-/** Out of the flow, between the location and the time, or under them on a phone. */
 const Capsule = styled("div", {
   base: {
     position: "absolute",
@@ -63,7 +61,7 @@ const Capsule = styled("div", {
     _active: { scale: 0.97 },
     _canHover: { _hover: { scale: 1.03 } },
     mdDown: { top: "2.25rem", maxWidth: "100%" },
-    "&[data-open=true]": { visibility: "hidden" },
+    "&:has(+ :popover-open)": { visibility: "hidden" },
   },
 });
 
@@ -113,29 +111,32 @@ const Clear = styled("button", {
   },
 });
 
+const getLabel = (sky: Sky | null) => {
+  if (!sky) return copy.sky.hint;
+  return SKY_EXAMPLES.includes(sky) ? copy.sky.example : copy.sky.painted;
+};
+
 interface SkyCapsuleProps {
   ref: RefObject<HTMLDivElement | null>;
   panelId: string;
-  isOpen: boolean;
-  status: string;
+  isPending: boolean;
+  notice?: string;
   sky: Sky | null;
-  /** The example shown off while no sky is on. */
   teaser: Sky;
   onClear: () => void;
 }
 
-/** The folded state of the panel: an invitation, then the name of the sky on show. */
-const SkyCapsule = ({ ref, panelId, isOpen, status, sky, teaser, onClear }: SkyCapsuleProps) => (
-  <Capsule ref={ref} data-open={isOpen}>
+const SkyCapsule = ({ ref, panelId, isPending, notice, sky, teaser, onClear }: SkyCapsuleProps) => (
+  <Capsule ref={ref}>
     <Open type="button" popoverTarget={panelId}>
       <SkyCoin sky={sky ?? teaser} />
       <Lines>
-        <span>{status}</span>
+        <span>{notice ?? getLabel(sky)}</span>
         <span>{sky?.phrase ?? copy.sky.open}</span>
       </Lines>
       {!sky && <SparklesIcon size={16} aria-hidden />}
     </Open>
-    {sky && (
+    {sky && !isPending && (
       <Clear type="button" aria-label={copy.sky.clear} onClick={onClear}>
         <XIcon size={15} aria-hidden />
       </Clear>

@@ -2,7 +2,9 @@ import * as z from "zod/mini";
 
 const color = z.string().check(z.regex(/^#[0-9a-f]{6}$/));
 
-/** Everything the model decides, in the order it does. The site only knows how to paint these. */
+export const MAX_PHRASE_LENGTH = 80;
+
+// The model answers in this order
 export const skySchema = z.object({
   moment: z.enum(["dawn", "day", "dusk", "night"]),
   weather: z.enum(["clear", "cloudy", "rain", "snow", "storm"]),

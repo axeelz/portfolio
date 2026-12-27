@@ -9,7 +9,7 @@ export interface Sky {
   mood: SkyMood;
 }
 
-/** Answers the model really gave, kept so they show at once and cost nothing. */
+// Real answers from the model, kept so they show at once and cost nothing
 export const SKY_EXAMPLES: Sky[] = [
   {
     phrase: "matcha latte",
@@ -169,31 +169,31 @@ export const SKY_EXAMPLES: Sky[] = [
   },
 ];
 
-/** Must match the text colors of the hero. */
-const INKS = { dark: "#1a1a1f", light: "#f2f2f4" };
+// Same text colors as the ink variants of the hero
+export const INKS = { dark: "#1a1a1f", light: "#f2f2f4" };
 const MIN_CONTRAST = 4.5;
+const LAST_BAND = 10;
 
-/** The lowest contrast of an ink along a gradient. */
-const legibility = (ink: string, top: string, base: string) =>
-  Math.min(...[top, mix(top, base, 0.5), base].map((color) => contrast(ink, color)));
+const gradient = (top: string, base: string) =>
+  Array.from({ length: LAST_BAND + 1 }, (_, band) => mix(top, base, band / LAST_BAND));
 
-/** What a mood is painted with. Text must stay readable on it, and most of it sits on the base. */
 export const skyPalette = ({ accent, ...colors }: Pick<SkyMood, "top" | "base" | "accent">) => {
   let { top, base } = colors;
   const ink: keyof typeof INKS =
     contrast(INKS.dark, base) > contrast(INKS.light, base) ? "dark" : "light";
+  const isReadable = (color: string) => contrast(INKS[ink], color) >= MIN_CONTRAST;
 
   while (contrast(INKS[ink], base) < MIN_CONTRAST + 0.5) {
     base = mix(base, ink === "dark" ? "#ffffff" : "#000000", 0.1);
   }
   // Blending into the base keeps the hues alive, where black or white would muddy them
-  while (legibility(INKS[ink], top, base) < MIN_CONTRAST) top = mix(top, base, 0.1);
+  while (!gradient(top, base).every(isReadable)) top = mix(top, base, 0.1);
 
   return {
     ink,
-    top,
     base,
     accent,
+    bands: gradient(top, base),
     dimAccent: mix(base, accent, 0.65),
     cloud: mix(base, "#ffffff", ink === "dark" ? 0.75 : 0.22),
     shade: ink === "dark" ? mix(base, top, 0.4) : mix(base, "#ffffff", 0.12),

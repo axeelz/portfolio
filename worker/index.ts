@@ -1,21 +1,19 @@
 import type { Ai, RateLimit } from "@cloudflare/workers-types";
 
-import { Output, streamText } from "ai";
+import { createTextStreamResponse, Output, streamText } from "ai";
 import { createWorkersAI } from "workers-ai-provider";
 
-import { SKY_INSTRUCTIONS, skySchema } from "./sky";
+import { MAX_PHRASE_LENGTH, SKY_INSTRUCTIONS, skySchema } from "./sky";
 
 interface Env {
   AI: Ai;
   LIMITER: RateLimit;
 }
 
-const MAX_PHRASE_LENGTH = 80;
 const TIMEOUT_MS = 12_000;
-/** Workers AI: the free allocation of the day is spent. */
+// Workers AI once the free allocation of the day is spent
 const QUOTA_ERROR = /3036|daily free allocation/;
 
-/** Streams the settings of a sky as JSON. Answers 503 once the quota of the day is spent. */
 export default {
   async fetch(request: Request, env: Env) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
@@ -50,8 +48,6 @@ export default {
     const { done } = await probe.getReader().read();
     if (done) return new Response(null, { status: QUOTA_ERROR.test(failure) ? 503 : 502 });
 
-    return new Response(body.pipeThrough(new TextEncoderStream()), {
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    });
+    return createTextStreamResponse({ stream: body });
   },
 };

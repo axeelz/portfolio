@@ -8,7 +8,6 @@ export const copy = {
     idle: "Describe a sky, AI paints it",
     placeholder: "a jazz bar at 2am",
     painting: "AI is painting",
-    slow: "AI is painting, slower than usual",
     painted: "Painted by AI just for you",
     example: "Example, painted earlier by AI",
     failed: "The AI did not answer, try again",

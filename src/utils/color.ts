@@ -1,7 +1,6 @@
 const channels = (hex: string) =>
   [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
 
-/** Blends two #rrggbb colors, from 0, all `from`, to 1, all `to`. */
 export const mix = (from: string, to: string, amount: number) => {
   const target = channels(to);
   const blended = channels(from).map((value, index) =>
@@ -20,7 +19,7 @@ const luminance = (hex: string) => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
-/** WCAG contrast ratio, from 1 to 21. */
+// WCAG contrast ratio, from 1 to 21
 export const contrast = (first: string, second: string) => {
   const [dark, light] = [luminance(first), luminance(second)].sort((a, b) => a - b);
   return (light + 0.05) / (dark + 0.05);
