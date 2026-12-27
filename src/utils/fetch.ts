@@ -53,7 +53,6 @@ export class SkyQuotaError extends Error {}
 
 const partialSkySchema = z.partial(skySchema);
 
-// Reads the settings already complete in a JSON object still being written
 const parseDraft = (json: string) =>
   partialSkySchema.safeParse(
     Object.fromEntries(

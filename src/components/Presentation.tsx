@@ -54,7 +54,7 @@ export const Hero = styled("header", {
   },
 });
 
-// Behind the hero rather than on it, because the hero shrinks as the page scrolls
+// Not on the hero, which scales down on scroll
 const Backdrop = styled("div", {
   base: {
     position: "fixed",
@@ -73,7 +73,7 @@ export const Top = styled("div", {
     fontSize: "0.875rem",
     fontWeight: 500,
     "& > :last-child": { color: "var(--text-secondary)" },
-    // Room for the capsule, which sits under the row on a phone
+    // Room for the sky capsule
     mdDown: { "&:has([popovertarget])": { paddingBottom: "3.625rem" } },
   },
 });

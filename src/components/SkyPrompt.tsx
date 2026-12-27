@@ -210,7 +210,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
   const [phrase, setPhrase] = useState("");
   const [draft, setDraft] = useState<Partial<SkyMood>>({});
   const [teaserIndex, setTeaserIndex] = useState(0);
-  // From the end of the list, where the examples are out of sight
+  // Starts with the examples scrolled out of sight
   const teaser = SKY_EXAMPLES[SKY_EXAMPLES.length - 1 - (teaserIndex % SKY_EXAMPLES.length)];
 
   useEffect(() => {
@@ -221,7 +221,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
 
   const show = (next: Sky) => {
     onChange(next);
-    // The panel folds to the width of the capsule, once it has its new name
+    // Waits for the new capsule width, which the panel folds to
     requestAnimationFrame(() => panelRef.current?.hidePopover());
   };
 
@@ -275,7 +275,6 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
           onSubmit={(event) => {
             event.preventDefault();
             mutate(phrase.trim());
-            // Folds the keyboard of a phone
             if (!supportsHover) inputRef.current?.blur();
           }}
         >

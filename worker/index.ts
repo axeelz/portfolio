@@ -12,7 +12,7 @@ interface Env {
 
 const MAX_BODY_BYTES = 1_000;
 const TIMEOUT_MS = 12_000;
-// Workers AI once the free allocation of the day is spent
+// Workers AI error once the daily free allocation is spent
 const QUOTA_ERROR = /3036|daily free allocation/;
 
 export default {
@@ -39,7 +39,6 @@ export default {
       prompt: phrase,
       output: Output.object({ schema: skySchema }),
       maxOutputTokens: 250,
-      // A retry would spend the daily quota twice
       maxRetries: 0,
       abortSignal: request.signal,
       timeout: TIMEOUT_MS,

@@ -9,7 +9,6 @@ export interface Sky {
   mood: SkyMood;
 }
 
-// Real answers from the model, kept so they show at once and cost nothing
 export const SKY_EXAMPLES: Sky[] = [
   {
     phrase: "matcha latte",
@@ -169,7 +168,7 @@ export const SKY_EXAMPLES: Sky[] = [
   },
 ];
 
-// Same text colors as the ink variants of the hero
+// Must match the ink variants of Hero
 export const INKS = { dark: "#1a1a1f", light: "#f2f2f4" };
 const MIN_CONTRAST = 4.5;
 const LAST_BAND = 10;
@@ -186,7 +185,7 @@ export const skyPalette = ({ accent, ...colors }: Pick<SkyMood, "top" | "base" |
   while (contrast(INKS[ink], base) < MIN_CONTRAST + 0.5) {
     base = mix(base, ink === "dark" ? "#ffffff" : "#000000", 0.1);
   }
-  // Blending into the base keeps the hues alive, where black or white would muddy them
+  // Mixes toward base, as black or white would muddy the hues
   while (!gradient(top, base).every(isReadable)) top = mix(top, base, 0.1);
 
   return {

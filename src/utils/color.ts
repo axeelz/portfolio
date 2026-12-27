@@ -19,7 +19,6 @@ const luminance = (hex: string) => {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 };
 
-// WCAG contrast ratio, from 1 to 21
 export const contrast = (first: string, second: string) => {
   const [dark, light] = [luminance(first), luminance(second)].sort((a, b) => a - b);
   return (light + 0.05) / (dark + 0.05);

@@ -65,7 +65,6 @@ const DISC_RADIUS = 9;
 const BOLT_EVERY = 70;
 const BOLT_FRAMES = 4;
 
-// Order in which the pixels of a 4x4 cell switch, for gradients and dissolves
 const DITHER = [
   [0, 8, 2, 10],
   [12, 4, 14, 6],
@@ -214,7 +213,7 @@ const paintSnow = (
   }
 };
 
-// A bolt rather than a flash of the whole sky, which could trigger seizures
+// No full sky flash, which could trigger seizures
 const paintBolt = (context: CanvasRenderingContext2D, skyRows: number, frame: number) => {
   if (frame % BOLT_EVERY >= BOLT_FRAMES) return;
 
@@ -231,7 +230,6 @@ interface SkyProps {
   mood?: SkyMood;
 }
 
-// Clouds in light mode, stars in dark mode, or a full scene when there is a mood
 const Sky = ({ until, mood }: SkyProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -248,9 +246,8 @@ const Sky = ({ until, mood }: SkyProps) => {
     let skyRows = 0;
     let gradient: HTMLCanvasElement | undefined;
 
-    // What was on screen before, erased pixel by pixel over the new sky
-    const leaving = createLayer(canvas.width, canvas.height);
-    if (!reducedMotion) leaving.getContext("2d")?.drawImage(canvas, 0, 0);
+    const previousSky = createLayer(canvas.width, canvas.height);
+    if (!reducedMotion) previousSky.getContext("2d")?.drawImage(canvas, 0, 0);
     let dissolveStep = 0;
 
     const paintStars = ([bright, dim]: string[]) => {
@@ -327,13 +324,13 @@ const Sky = ({ until, mood }: SkyProps) => {
       context.clearRect(0, 0, canvas.width, canvas.height);
       if (mood && palette) paintMood(mood, palette);
       else paintLiveSky();
-      context.drawImage(leaving, 0, 0);
+      context.drawImage(previousSky, 0, 0);
     };
 
     const dissolve = () => {
-      const eraser = leaving.getContext("2d");
-      for (let y = 0; y < leaving.height; y++) {
-        for (let x = 0; x < leaving.width; x++) {
+      const eraser = previousSky.getContext("2d");
+      for (let y = 0; y < previousSky.height; y++) {
+        for (let x = 0; x < previousSky.width; x++) {
           if (DITHER[y % 4][x % 4] === dissolveStep) eraser?.clearRect(x, y, 1, 1);
         }
       }
