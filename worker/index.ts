@@ -1,0 +1,57 @@
+import type { Ai, RateLimit } from "@cloudflare/workers-types";
+
+import { Output, streamText } from "ai";
+import { createWorkersAI } from "workers-ai-provider";
+
+import { SKY_INSTRUCTIONS, skySchema } from "./sky";
+
+interface Env {
+  AI: Ai;
+  LIMITER: RateLimit;
+}
+
+const MAX_PHRASE_LENGTH = 80;
+const TIMEOUT_MS = 12_000;
+/** Workers AI: the free allocation of the day is spent. */
+const QUOTA_ERROR = /3036|daily free allocation/;
+
+/** Streams the settings of a sky as JSON. Answers 503 once the quota of the day is spent. */
+export default {
+  async fetch(request: Request, env: Env) {
+    if (request.method !== "POST") return new Response(null, { status: 405 });
+
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const { success } = await env.LIMITER.limit({ key: ip });
+    if (!success) return new Response(null, { status: 429 });
+
+    const phrase = (await request.text()).trim();
+    if (!phrase || phrase.length > MAX_PHRASE_LENGTH) return new Response(null, { status: 400 });
+
+    let failure = "no output";
+    const { textStream } = streamText({
+      model: createWorkersAI({ binding: env.AI })("@cf/google/gemma-4-26b-a4b-it", {
+        chat_template_kwargs: { enable_thinking: false },
+      }),
+      instructions: SKY_INSTRUCTIONS,
+      prompt: phrase,
+      output: Output.object({ schema: skySchema }),
+      maxOutputTokens: 250,
+      // A retry would spend the daily quota twice
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+      onError: ({ error }) => {
+        failure = String(error);
+        console.error("sky failed", failure);
+      },
+    });
+
+    // An error ends the stream early, so the first chunk decides the status
+    const [probe, body] = textStream.tee();
+    const { done } = await probe.getReader().read();
+    if (done) return new Response(null, { status: QUOTA_ERROR.test(failure) ? 503 : 502 });
+
+    return new Response(body.pipeThrough(new TextEncoderStream()), {
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  },
+};

@@ -8,8 +8,12 @@ import { mix } from "../utils/color";
 import { skyMoment } from "../utils/sun";
 
 const PIXEL_SIZE = 4;
-const TWINKLE_MS = 340;
-const MOOD_FRAME_MS = 80;
+const FRAME_MS = 80;
+/** The everyday sky only moves every few frames. */
+const LIVE_FRAME_SKIP = 4;
+const MOSAIC_CELL = 3;
+/** Frames the mosaic takes to spread. */
+const MOSAIC_FRAMES = 14;
 const DISSOLVE_FRAME_MS = 40;
 const MINUTE_MS = 60_000;
 const DENSITY = 0.03;
@@ -57,6 +61,12 @@ const CLOUD_SPRITES = [
   ],
 ];
 const CLOUD_MARGIN = Math.max(...CLOUD_SPRITES.map(([row]) => row.length));
+
+const AMOUNTS = {
+  wind: { calm: 0.1, breezy: 0.4, gale: 0.9 },
+  clouds: { none: 0, few: 0.3, many: 1 },
+  intensity: { none: 0, light: 0.15, steady: 0.5, heavy: 0.9 },
+};
 
 const GRADIENT_BANDS = 10;
 const DISC_RADIUS = 9;
@@ -235,15 +245,42 @@ const paintBolt = (
   }
 };
 
+/** The sky breaking into tiles while the model paints, in the colors it has picked so far. */
+const paintMosaic = (
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  frame: number,
+  spread: number,
+  colors: string[],
+) => {
+  for (let y = 0; y < height; y += MOSAIC_CELL) {
+    for (let x = 0; x < width; x += MOSAIC_CELL) {
+      const wave = Math.sin(frame * 0.25 + hash(x, y) * Math.PI * 2) * 0.5 + 0.5;
+      if (wave > spread * 0.75 * (1 - y / height)) continue;
+      context.fillStyle = colors[Math.floor(hash(y, x) * colors.length)];
+      context.fillRect(x, y, MOSAIC_CELL, MOSAIC_CELL);
+    }
+  }
+};
+
 interface SkyProps {
   until: RefObject<HTMLElement | null>;
-  mood?: SkyMood | null;
+  mood?: SkyMood;
+  /** What the model has decided so far, while it paints the next mood. */
+  draft?: Partial<SkyMood> | null;
 }
 
 /** A pixel sky above `until`: clouds in light mode, stars in dark mode, tinted by the time in Paris.
  * A mood replaces it with a full scene behind the whole hero. */
-const Sky = ({ until, mood = null }: SkyProps) => {
+const Sky = ({ until, mood, draft = null }: SkyProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const draftRef = useRef(draft);
+
+  // Read by the paint loop, which must not restart on each new setting
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -256,7 +293,9 @@ const Sky = ({ until, mood = null }: SkyProps) => {
     let clouds: ReturnType<typeof placeClouds> = [];
     let tick = 0;
     let skyRows = 0;
-    let gradient: HTMLCanvasElement | null = null;
+    let mosaicFrame = 0;
+    let frame = 0;
+    let gradient: HTMLCanvasElement | undefined;
 
     // What was on screen before this mood, erased pixel by pixel over the new sky.
     const leaving = createLayer(canvas.width, canvas.height);
@@ -299,17 +338,19 @@ const Sky = ({ until, mood = null }: SkyProps) => {
     };
 
     const paintMood = (
-      { moment, weather, wind, clouds: amount, intensity }: SkyMood,
+      { moment, weather, ...mood }: SkyMood,
       palette: ReturnType<typeof skyPalette>,
     ) => {
+      const wind = AMOUNTS.wind[mood.wind];
+      const intensity = AMOUNTS.intensity[mood.intensity];
       const isNight = moment === "night";
       const isLow = moment === "dawn" || moment === "dusk";
       const isOvercast = weather === "rain" || weather === "storm";
 
       if (gradient) context.drawImage(gradient, 0, 0);
-      if (isNight && !isOvercast) paintStars(STAR_COLORS.night);
+      if (isNight && !isOvercast) paintStars([palette.accent, palette.dimAccent]);
 
-      context.fillStyle = palette.light;
+      context.fillStyle = palette.accent;
       if (weather === "clear" || weather === "cloudy") {
         const discY = Math.floor(TOP_ROW + (skyRows - TOP_ROW) * (isLow ? 0.7 : 0.3));
         paintDisc(context, Math.floor(canvas.width * 0.76), discY, isNight);
@@ -317,14 +358,14 @@ const Sky = ({ until, mood = null }: SkyProps) => {
       if (weather === "storm" && !reducedMotion) paintBolt(context, canvas.width, skyRows, tick);
 
       const drift = Math.floor(tick * (0.05 + wind * 0.6));
-      paintClouds(palette.cloud, palette.shade, drift, amount);
+      paintClouds(palette.cloud, palette.shade, drift, AMOUNTS.clouds[mood.clouds]);
 
       if (isOvercast) {
-        context.fillStyle = palette.rain;
+        context.fillStyle = palette.dimAccent;
         paintRain(context, canvas, tick, wind, intensity);
       }
       if (weather === "snow") {
-        context.fillStyle = "#ffffff";
+        context.fillStyle = palette.accent;
         paintSnow(context, canvas, tick, wind, intensity);
       }
     };
@@ -334,6 +375,18 @@ const Sky = ({ until, mood = null }: SkyProps) => {
       context.clearRect(0, 0, canvas.width, canvas.height);
       if (mood && palette) paintMood(mood, palette);
       else paintLiveSky();
+      if (mosaicFrame > 0) {
+        const { top, base, accent } = draftRef.current ?? {};
+        const picked = [top, base, accent].filter((color) => color !== undefined);
+        paintMosaic(
+          context,
+          canvas.width,
+          skyRows,
+          frame,
+          mosaicFrame / MOSAIC_FRAMES,
+          picked.length > 0 ? picked : Object.values(CLOUD_COLORS),
+        );
+      }
       if (dissolveStep < DITHER_STEPS) context.drawImage(leaving, 0, 0);
     };
 
@@ -374,14 +427,19 @@ const Sky = ({ until, mood = null }: SkyProps) => {
       attributeFilter: ["class"],
     });
 
-    const interval = window.setInterval(
-      () => {
-        if (document.hidden || window.scrollY >= hero.offsetHeight) return;
-        if (!reducedMotion) tick += 1;
-        paint();
-      },
-      reducedMotion ? MINUTE_MS : mood ? MOOD_FRAME_MS : TWINKLE_MS,
-    );
+    const animate = () => {
+      frame += 1;
+      if (document.hidden || window.scrollY >= hero.offsetHeight) return;
+
+      const isMosaic = !reducedMotion && draftRef.current !== null;
+      mosaicFrame = Math.min(MOSAIC_FRAMES, Math.max(0, mosaicFrame + (isMosaic ? 1 : -3)));
+
+      const isStep = mood !== undefined || frame % LIVE_FRAME_SKIP === 0;
+      if (!isStep && !isMosaic && mosaicFrame === 0) return;
+      if (isStep && !reducedMotion) tick += 1;
+      paint();
+    };
+    const interval = window.setInterval(animate, reducedMotion ? MINUTE_MS : FRAME_MS);
 
     return () => {
       resizeObserver.disconnect();

@@ -1,4 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
+import * as z from "zod/mini";
+
+import type { Sky, SkyMood } from "../data/skyMoods";
+
+import { skySchema } from "../../worker/sky";
 
 export const GITHUB_USERNAME = "axeelz";
 
@@ -43,6 +48,42 @@ export const projectStatsQueryOptions = (endpoint: string) =>
     queryFn: () => fetchProjectStats(endpoint),
     retry: false,
   });
+
+export class SkyQuotaError extends Error {}
+
+const partialSkySchema = z.partial(skySchema);
+
+/** The settings already complete in a JSON object that is still being written. */
+const parseDraft = (json: string) =>
+  partialSkySchema.safeParse(
+    Object.fromEntries(
+      [...json.matchAll(/"(\w+)":\s*"([^"]+)"/g)].map(([, key, value]) => [key, value]),
+    ),
+  ).data;
+
+/** Asks the model for a sky, and reports each setting as soon as it is chosen. */
+export async function fetchSky(
+  phrase: string,
+  onDraft: (draft: Partial<SkyMood>) => void,
+): Promise<Sky> {
+  const response = await fetch("/api/sky", {
+    method: "POST",
+    body: phrase,
+    signal: AbortSignal.timeout(13_000),
+  });
+
+  if (response.status === 503) throw new SkyQuotaError();
+  if (!response.ok || !response.body) throw new Error(`Unable to paint a sky: ${response.status}`);
+
+  let json = "";
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+    json += chunk.value;
+    onDraft(parseDraft(json) ?? {});
+  }
+
+  return { phrase, mood: skySchema.parse(JSON.parse(json)) };
+}
 
 interface PortfolioTool {
   name: string;

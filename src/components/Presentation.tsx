@@ -2,14 +2,14 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import { styled } from "styled-system/jsx";
 
-import type { SkyMood } from "../data/skyMoods";
+import type { SkyMood, Sky as SkyScene } from "../data/skyMoods";
 
 import { bioParagraph, copy } from "../data/copy";
 import { skyPalette } from "../data/skyMoods";
 import { scrollToSection } from "../utils/scroll";
 import ParisTime from "./ParisTime";
 import Sky from "./Sky";
-import SkyMoods from "./SkyMoods";
+import SkyPrompt from "./SkyPrompt";
 import { FitBox, fitText } from "./ui/shared";
 
 export const Hero = styled("header", {
@@ -39,13 +39,15 @@ export const Hero = styled("header", {
     ink: {
       dark: {
         "--text-color": "#1a1a1f",
-        "--text-secondary": "#34343d",
+        "--text-secondary": "#1a1a1f",
+        "--sheet-color": "#ffffff",
         "--border-color": "rgba(0, 0, 60, 0.3)",
         color: "var(--text-color)",
       },
       light: {
         "--text-color": "#f2f2f4",
-        "--text-secondary": "#c6c8d8",
+        "--text-secondary": "#f2f2f4",
+        "--sheet-color": "#1a1a1f",
         "--border-color": "rgba(255, 255, 255, 0.35)",
         color: "var(--text-color)",
       },
@@ -65,6 +67,7 @@ const Backdrop = styled("div", {
 
 export const Top = styled("div", {
   base: {
+    position: "relative",
     display: "flex",
     justifyContent: "space-between",
     gap: "1rem",
@@ -127,16 +130,18 @@ export const Name = styled("h1", {
 
 const Presentation = () => {
   const bioRef = useRef<HTMLParagraphElement>(null);
-  const [mood, setMood] = useState<SkyMood | null>(null);
-  const palette = mood && skyPalette(mood);
+  const [sky, setSky] = useState<SkyScene | null>(null);
+  const [draft, setDraft] = useState<Partial<SkyMood> | null>(null);
+  const palette = sky && skyPalette(sky.mood);
 
   return (
     <>
       <Backdrop style={{ backgroundColor: palette?.base ?? "transparent" }} />
       <Hero ink={palette?.ink}>
-        <Sky until={bioRef} mood={mood} />
+        <Sky until={bioRef} mood={sky?.mood} draft={draft} />
         <Top>
           <span>{copy.presentation.location}</span>
+          <SkyPrompt sky={sky} draft={draft} onDraft={setDraft} onChange={setSky} />
           <ParisTime />
         </Top>
         <Bio ref={bioRef}>
@@ -166,7 +171,6 @@ const Presentation = () => {
             );
           })}
         </Bio>
-        <SkyMoods mood={mood} onChange={setMood} />
         <NameBox>
           <Name>
             <span>Axel</span> <span>Zareb</span>
