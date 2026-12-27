@@ -274,9 +274,10 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
         >
           <SkyCoin sky={sky ?? examples[0]} />
           <Field>
-            <Status role="status">{getNotice() ?? copy.sky.idle}</Status>
+            <Status role="status">{getNotice()}</Status>
             <Input
               ref={inputRef}
+              aria-label={copy.sky.input}
               value={phrase}
               placeholder={copy.sky.placeholder}
               maxLength={MAX_PHRASE_LENGTH}

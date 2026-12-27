@@ -6,7 +6,7 @@ import { styled } from "styled-system/jsx";
 import type { Sky } from "../data/skyMoods";
 
 import { copy } from "../data/copy";
-import { SKY_EXAMPLES, skyPalette } from "../data/skyMoods";
+import { skyPalette } from "../data/skyMoods";
 
 const Coin = styled("span", {
   base: {
@@ -84,14 +84,13 @@ const Open = styled("button", {
   },
 });
 
-const Lines = styled("span", {
+const Title = styled("span", {
   base: {
-    display: "grid",
-    minWidth: 0,
-    lineHeight: 1.25,
-    "& > *": { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" },
-    "& > :first-child": { fontSize: "0.6875rem", opacity: 0.7 },
-    "& > :last-child": { fontSize: "0.9375rem", fontWeight: 600 },
+    overflow: "hidden",
+    fontSize: "0.9375rem",
+    fontWeight: 600,
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
 });
 
@@ -111,11 +110,6 @@ const Clear = styled("button", {
   },
 });
 
-const getLabel = (sky: Sky | null) => {
-  if (!sky) return copy.sky.hint;
-  return SKY_EXAMPLES.includes(sky) ? copy.sky.example : copy.sky.painted;
-};
-
 interface SkyCapsuleProps {
   ref: RefObject<HTMLDivElement | null>;
   panelId: string;
@@ -128,12 +122,9 @@ interface SkyCapsuleProps {
 
 const SkyCapsule = ({ ref, panelId, isPending, notice, sky, teaser, onClear }: SkyCapsuleProps) => (
   <Capsule ref={ref}>
-    <Open type="button" popoverTarget={panelId}>
+    <Open type="button" popoverTarget={panelId} aria-description={sky ? copy.sky.open : undefined}>
       <SkyCoin sky={sky ?? teaser} />
-      <Lines>
-        <span>{notice ?? getLabel(sky)}</span>
-        <span>{sky?.phrase ?? copy.sky.open}</span>
-      </Lines>
+      <Title>{notice ?? sky?.phrase ?? copy.sky.open}</Title>
       {!sky && <SparklesIcon size={16} aria-hidden />}
     </Open>
     {sky && !isPending && (
