@@ -18,7 +18,7 @@ export const skySchema = z.object({
 
 export type SkyMood = z.infer<typeof skySchema>;
 
-export const SKY_INSTRUCTIONS = `You art direct a pixel art sky. Turn the visitor's phrase, in any language, into its settings, as JSON.
+export const SKY_INSTRUCTIONS = `You art direct a pixel art sky. Turn the visitor's phrase, in any language, into its settings, as minified JSON on a single line, without spaces.
 - moment: dawn and dusk show a low sun, day a high sun, night a moon and stars.
 - weather: clear, cloudy, rain, snow or storm. Rain, snow and storm hide the sun and moon. Rain and snow need not be water: they can be embers, code, petals, confetti.
 - top and base: the gradient, from the top of the sky to the horizon. Be bold and specific: evoke the place, film, food or feeling named. Never plain white or black. Keep both light or both dark: contrast comes from the hue.

@@ -10,6 +10,7 @@ interface Env {
   LIMITER: RateLimit;
 }
 
+const MAX_BODY_BYTES = 1_000;
 const TIMEOUT_MS = 12_000;
 // Workers AI once the free allocation of the day is spent
 const QUOTA_ERROR = /3036|daily free allocation/;
@@ -17,6 +18,10 @@ const QUOTA_ERROR = /3036|daily free allocation/;
 export default {
   async fetch(request: Request, env: Env) {
     if (request.method !== "POST") return new Response(null, { status: 405 });
+
+    if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) {
+      return new Response(null, { status: 413 });
+    }
 
     const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
     const { success } = await env.LIMITER.limit({ key: ip });
@@ -36,7 +41,8 @@ export default {
       maxOutputTokens: 250,
       // A retry would spend the daily quota twice
       maxRetries: 0,
-      abortSignal: AbortSignal.timeout(TIMEOUT_MS),
+      abortSignal: request.signal,
+      timeout: TIMEOUT_MS,
       onError: ({ error }) => {
         failure = String(error);
         console.error("sky failed", failure);
