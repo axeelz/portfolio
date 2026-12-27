@@ -1,10 +1,16 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { styled } from "styled-system/jsx";
 
+import type { SkyMood } from "../data/skyMoods";
+
+import { skyPalette } from "../data/skyMoods";
+import { mix } from "../utils/color";
 import { skyMoment } from "../utils/sun";
 
 const PIXEL_SIZE = 4;
 const TWINKLE_MS = 340;
+const MOOD_FRAME_MS = 80;
+const DISSOLVE_FRAME_MS = 40;
 const MINUTE_MS = 60_000;
 const DENSITY = 0.03;
 const TOP_ROW = 13;
@@ -52,6 +58,20 @@ const CLOUD_SPRITES = [
 ];
 const CLOUD_MARGIN = Math.max(...CLOUD_SPRITES.map(([row]) => row.length));
 
+const GRADIENT_BANDS = 10;
+const DISC_RADIUS = 9;
+const BOLT_EVERY = 70;
+const BOLT_FRAMES = 4;
+
+/** Order in which the pixels of a 4x4 cell switch, for gradients and dissolves. */
+const DITHER = [
+  [0, 8, 2, 10],
+  [12, 4, 14, 6],
+  [3, 11, 1, 9],
+  [15, 7, 13, 5],
+];
+const DITHER_STEPS = 16;
+
 const CLOUD_COLORS = {
   dawn: "#ecc6d3",
   day: "#d9dae9",
@@ -74,6 +94,7 @@ const Canvas = styled("canvas", {
     left: 0,
     zIndex: -1,
     width: "100%",
+    borderRadius: "inherit",
     imageRendering: "pixelated",
     pointerEvents: "none",
     "@media (prefers-reduced-motion: no-preference)": {
@@ -118,8 +139,110 @@ const placeStars = (columns: number, rows: number) => {
   return stars;
 };
 
-/** A pixel sky above `until`: clouds in light mode, stars in dark mode, tinted by the time in Paris. */
-const Sky = ({ until }: { until: RefObject<HTMLElement | null> }) => {
+const createLayer = (width: number, height: number) => {
+  const layer = document.createElement("canvas");
+  layer.width = width;
+  layer.height = height;
+  return layer;
+};
+
+const paintGradient = (width: number, height: number, top: string, base: string) => {
+  const layer = createLayer(width, height);
+  const context = layer.getContext("2d");
+  if (!context) return layer;
+
+  const bands = Array.from({ length: GRADIENT_BANDS + 1 }, (_, band) =>
+    mix(top, base, band / GRADIENT_BANDS),
+  );
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const band = Math.floor((y / height) * GRADIENT_BANDS + DITHER[y % 4][x % 4] / DITHER_STEPS);
+      context.fillStyle = bands[Math.min(GRADIENT_BANDS, band)];
+      context.fillRect(x, y, 1, 1);
+    }
+  }
+  return layer;
+};
+
+const paintDisc = (
+  context: CanvasRenderingContext2D,
+  centerX: number,
+  centerY: number,
+  isMoon: boolean,
+) => {
+  for (let y = -DISC_RADIUS; y <= DISC_RADIUS; y++) {
+    for (let x = -DISC_RADIUS; x <= DISC_RADIUS; x++) {
+      const isInside = Math.hypot(x, y) < DISC_RADIUS;
+      const isShadow = isMoon && Math.hypot(x + 5, y + 2) < DISC_RADIUS - 1;
+      if (isInside && !isShadow) context.fillRect(centerX + x, centerY + y, 1, 1);
+    }
+  }
+};
+
+/** Keeps a share of the clouds, evenly spread, and always the first one unless it is 0. */
+const isSpread = (index: number, amount: number) =>
+  Math.ceil((index + 1) * amount) > Math.ceil(index * amount);
+
+const dropCount = (area: number, intensity: number) => (area / 300) * (0.3 + intensity * 1.4);
+
+const paintRain = (
+  context: CanvasRenderingContext2D,
+  { width, height }: HTMLCanvasElement,
+  frame: number,
+  wind: number,
+  intensity: number,
+) => {
+  for (let index = 0; index < dropCount(width * height, intensity); index++) {
+    const y = (hash(index, 5) * height + frame * (4 + hash(index, 6) * 3)) % height;
+    const x = (hash(index, 7) * width + y * wind) % width;
+    for (let step = 0; step < 4; step++) {
+      context.fillRect(Math.floor(x + step * wind), Math.floor(y + step), 1, 1);
+    }
+  }
+};
+
+const paintSnow = (
+  context: CanvasRenderingContext2D,
+  { width, height }: HTMLCanvasElement,
+  frame: number,
+  wind: number,
+  intensity: number,
+) => {
+  for (let index = 0; index < dropCount(width * height, intensity); index++) {
+    const speed = 0.35 + hash(index, 6) * 0.5;
+    const y = (hash(index, 5) * height + frame * speed) % height;
+    const sway = Math.sin(frame * 0.05 + index) * 3;
+    const x = (hash(index, 7) * width + frame * wind + sway + width) % width;
+    const size = hash(index, 8) > 0.8 ? 2 : 1;
+    context.fillRect(Math.floor(x), Math.floor(y), size, size);
+  }
+};
+
+/** One bolt now and then, never a flash of the whole sky. */
+const paintBolt = (
+  context: CanvasRenderingContext2D,
+  width: number,
+  skyRows: number,
+  frame: number,
+) => {
+  if (frame % BOLT_EVERY >= BOLT_FRAMES) return;
+
+  const strike = Math.floor(frame / BOLT_EVERY);
+  let x = Math.floor(width * (0.15 + hash(strike, 9) * 0.7));
+  for (let y = TOP_ROW + 8; y < skyRows; y++) {
+    x += hash(strike, Math.floor(y / 3)) > 0.5 ? 1 : -1;
+    context.fillRect(x, y, 2, 1);
+  }
+};
+
+interface SkyProps {
+  until: RefObject<HTMLElement | null>;
+  mood?: SkyMood | null;
+}
+
+/** A pixel sky above `until`: clouds in light mode, stars in dark mode, tinted by the time in Paris.
+ * A mood replaces it with a full scene behind the whole hero. */
+const Sky = ({ until, mood = null }: SkyProps) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -132,6 +255,13 @@ const Sky = ({ until }: { until: RefObject<HTMLElement | null> }) => {
     let stars: ReturnType<typeof placeStars> = [];
     let clouds: ReturnType<typeof placeClouds> = [];
     let tick = 0;
+    let skyRows = 0;
+    let gradient: HTMLCanvasElement | null = null;
+
+    // What was on screen before this mood, erased pixel by pixel over the new sky.
+    const leaving = createLayer(canvas.width, canvas.height);
+    leaving.getContext("2d")?.drawImage(canvas, 0, 0);
+    let dissolveStep = reducedMotion ? DITHER_STEPS : 0;
 
     const paintStars = ([bright, dim]: string[]) => {
       for (const { x, y, isBig, phase, twinkles } of stars) {
@@ -147,13 +277,13 @@ const Sky = ({ until }: { until: RefObject<HTMLElement | null> }) => {
       }
     };
 
-    const paintClouds = (color: string) => {
+    const paintClouds = (color: string, shade = color, drift = tick, amount = 1) => {
       const span = canvas.width + CLOUD_MARGIN;
-      context.fillStyle = color;
 
-      for (const { x, y, sprite } of clouds) {
-        const left = ((x + tick) % span) - CLOUD_MARGIN;
+      for (const { x, y, sprite } of clouds.filter((_, index) => isSpread(index, amount))) {
+        const left = ((x + drift) % span) - CLOUD_MARGIN;
         sprite.forEach((row, rowIndex) => {
+          context.fillStyle = rowIndex > sprite.length * 0.65 ? shade : color;
           Array.from(row).forEach((pixel, column) => {
             if (pixel !== "#") return;
             context.fillRect(left + column, y + rowIndex, 1, 1);
@@ -162,20 +292,74 @@ const Sky = ({ until }: { until: RefObject<HTMLElement | null> }) => {
       }
     };
 
-    const paint = () => {
+    const paintLiveSky = () => {
       const moment = skyMoment(new Date());
-
-      context.clearRect(0, 0, canvas.width, canvas.height);
       if (document.documentElement.classList.contains("dark")) paintStars(STAR_COLORS[moment]);
       else paintClouds(CLOUD_COLORS[moment]);
     };
 
+    const paintMood = (
+      { moment, weather, wind, clouds: amount, intensity }: SkyMood,
+      palette: ReturnType<typeof skyPalette>,
+    ) => {
+      const isNight = moment === "night";
+      const isLow = moment === "dawn" || moment === "dusk";
+      const isOvercast = weather === "rain" || weather === "storm";
+
+      if (gradient) context.drawImage(gradient, 0, 0);
+      if (isNight && !isOvercast) paintStars(STAR_COLORS.night);
+
+      context.fillStyle = palette.light;
+      if (weather === "clear" || weather === "cloudy") {
+        const discY = Math.floor(TOP_ROW + (skyRows - TOP_ROW) * (isLow ? 0.7 : 0.3));
+        paintDisc(context, Math.floor(canvas.width * 0.76), discY, isNight);
+      }
+      if (weather === "storm" && !reducedMotion) paintBolt(context, canvas.width, skyRows, tick);
+
+      const drift = Math.floor(tick * (0.05 + wind * 0.6));
+      paintClouds(palette.cloud, palette.shade, drift, amount);
+
+      if (isOvercast) {
+        context.fillStyle = palette.rain;
+        paintRain(context, canvas, tick, wind, intensity);
+      }
+      if (weather === "snow") {
+        context.fillStyle = "#ffffff";
+        paintSnow(context, canvas, tick, wind, intensity);
+      }
+    };
+
+    const palette = mood && skyPalette(mood);
+    const paint = () => {
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (mood && palette) paintMood(mood, palette);
+      else paintLiveSky();
+      if (dissolveStep < DITHER_STEPS) context.drawImage(leaving, 0, 0);
+    };
+
+    const dissolve = () => {
+      const eraser = leaving.getContext("2d");
+      for (let y = 0; y < leaving.height; y++) {
+        for (let x = 0; x < leaving.width; x++) {
+          if (DITHER[y % 4][x % 4] === dissolveStep) eraser?.clearRect(x, y, 1, 1);
+        }
+      }
+      dissolveStep += 1;
+      paint();
+      if (dissolveStep === DITHER_STEPS) window.clearInterval(dissolveInterval);
+    };
+    const dissolveInterval = reducedMotion
+      ? undefined
+      : window.setInterval(dissolve, DISSOLVE_FRAME_MS);
+
     const layout = () => {
       canvas.width = Math.ceil(hero.offsetWidth / PIXEL_SIZE);
-      canvas.height = Math.ceil(((until.current?.offsetTop ?? 0) - 8) / PIXEL_SIZE);
+      canvas.height = Math.floor(hero.offsetHeight / PIXEL_SIZE);
+      skyRows = Math.ceil(((until.current?.offsetTop ?? 0) - 8) / PIXEL_SIZE);
       canvas.style.height = `${canvas.height * PIXEL_SIZE}px`;
-      stars = placeStars(canvas.width, canvas.height);
-      clouds = placeClouds(canvas.width, canvas.height);
+      stars = placeStars(canvas.width, skyRows);
+      clouds = placeClouds(canvas.width, skyRows);
+      gradient = palette && paintGradient(canvas.width, canvas.height, palette.top, palette.base);
       paint();
     };
 
@@ -196,15 +380,16 @@ const Sky = ({ until }: { until: RefObject<HTMLElement | null> }) => {
         if (!reducedMotion) tick += 1;
         paint();
       },
-      reducedMotion ? MINUTE_MS : TWINKLE_MS,
+      reducedMotion ? MINUTE_MS : mood ? MOOD_FRAME_MS : TWINKLE_MS,
     );
 
     return () => {
       resizeObserver.disconnect();
       themeObserver.disconnect();
       window.clearInterval(interval);
+      window.clearInterval(dissolveInterval);
     };
-  }, [until]);
+  }, [until, mood]);
 
   return <Canvas ref={canvasRef} aria-hidden />;
 };

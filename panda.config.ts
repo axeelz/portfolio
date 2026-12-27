@@ -35,7 +35,9 @@ export default defineConfig({
           from: { opacity: 0 },
         },
         recede: {
-          to: { opacity: 0.12, transform: "scale(0.9)" },
+          // Rounds early, before the scale lets the corners show
+          "12%": { borderRadius: "var(--sheet-radius)" },
+          to: { borderRadius: "var(--sheet-radius)", opacity: 0.12, transform: "scale(0.9)" },
         },
         breathe: {
           "50%": { opacity: 0.3 },

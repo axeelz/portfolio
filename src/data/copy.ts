@@ -2,6 +2,10 @@ export const copy = {
   presentation: {
     location: "Paris, France",
   },
+  sky: {
+    change: "Change the sky",
+    reset: "Reset the sky",
+  },
   navbar: {
     theme: { dark: "Dark mode", light: "Light mode", system: "System theme" },
   },
