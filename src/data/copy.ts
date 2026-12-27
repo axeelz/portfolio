@@ -5,7 +5,6 @@ export const copy = {
   sky: {
     open: "Paint the sky",
     input: "Describe a sky",
-    placeholder: "a jazz bar at 2am",
     painting: "AI is painting",
     failed: "No answer, try again",
     spent: "AI is off today, try an example",

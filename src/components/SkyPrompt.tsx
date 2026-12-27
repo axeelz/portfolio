@@ -111,10 +111,16 @@ const Action = styled("button", {
 const Line = styled("div", {
   base: {
     display: "flex",
-    justifyContent: "center",
+    justifyContent: "safe center",
     gap: "0.4rem",
     height: "2.5rem",
     minWidth: 0,
+    marginInline: "-0.5rem",
+    paddingInline: "1rem",
+    overflowX: "auto",
+    overscrollBehaviorX: "contain",
+    scrollbarWidth: "none",
+    maskImage: "linear-gradient(to right, transparent, #000 1rem calc(100% - 2rem), transparent)",
   },
 });
 
@@ -145,7 +151,7 @@ const Example = styled("button", {
     _canHover: {
       _hover: { backgroundColor: "color-mix(in srgb, currentColor 24%, transparent)" },
     },
-    mdDown: { "&:nth-child(3)": { display: "none" } },
+    _focusVisible: { outlineOffset: "-2px" },
   },
 });
 
@@ -197,19 +203,17 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const capsuleRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [isOpen, setIsOpen] = useState(false);
   const [phrase, setPhrase] = useState("");
   const [draft, setDraft] = useState<Partial<SkyMood>>({});
   const [teaserIndex, setTeaserIndex] = useState(0);
-  const examples = [0, 1, 2].map(
-    (offset) => SKY_EXAMPLES[(teaserIndex + offset) % SKY_EXAMPLES.length],
-  );
+  // From the end of the list, where the examples are out of sight
+  const teaser = SKY_EXAMPLES[SKY_EXAMPLES.length - 1 - (teaserIndex % SKY_EXAMPLES.length)];
 
   useEffect(() => {
-    if (isOpen || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = window.setInterval(() => setTeaserIndex((index) => index + 1), ROTATE_MS);
     return () => window.clearInterval(interval);
-  }, [isOpen]);
+  }, []);
 
   const show = (next: Sky) => {
     onChange(next);
@@ -241,7 +245,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
         isPending={isPending}
         notice={getNotice()}
         sky={sky}
-        teaser={examples[0]}
+        teaser={teaser}
         onClear={() => {
           reset();
           onChange(null);
@@ -258,10 +262,9 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
           )
         }
         onToggle={(event) => {
-          const opens = event.newState === "open";
-          setIsOpen(opens);
           // A phone would cover the examples with its keyboard
-          if (opens && window.matchMedia("(hover: hover)").matches) inputRef.current?.focus();
+          const hasKeyboard = window.matchMedia("(hover: hover)").matches;
+          if (event.newState === "open" && hasKeyboard) inputRef.current?.focus();
         }}
       >
         <Form
@@ -272,14 +275,14 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
             inputRef.current?.blur();
           }}
         >
-          <SkyCoin sky={sky ?? examples[0]} />
+          <SkyCoin sky={sky ?? teaser} />
           <Field>
             <Status role="status">{getNotice()}</Status>
             <Input
               ref={inputRef}
               aria-label={copy.sky.input}
               value={phrase}
-              placeholder={copy.sky.placeholder}
+              placeholder={teaser.phrase}
               maxLength={MAX_PHRASE_LENGTH}
               readOnly={isPending}
               enterKeyHint="go"
@@ -295,7 +298,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
           <Choices draft={draft} />
         ) : (
           <Line>
-            {examples.map((example) => (
+            {SKY_EXAMPLES.map((example) => (
               <Example
                 key={example.phrase}
                 type="button"
