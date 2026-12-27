@@ -232,6 +232,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
     onSuccess: (painted) => {
       setPhrase("");
       show(painted);
+      void window.umami?.track("sky-painted");
     },
   });
 
@@ -307,6 +308,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
                 onClick={() => {
                   reset();
                   show(example);
+                  void window.umami?.track("sky-example", { phrase: example.phrase });
                 }}
               >
                 <SkyCoin sky={example} />
