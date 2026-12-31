@@ -280,7 +280,7 @@ const SkyPrompt = ({ sky, onChange }: SkyPromptProps) => {
         >
           <SkyCoin sky={sky ?? teaser} />
           <Field>
-            <Status role="status">{getNotice()}</Status>
+            <Status role="status">{getNotice() ?? copy.sky.input}</Status>
             <Input
               ref={inputRef}
               aria-label={copy.sky.input}
